@@ -70,6 +70,38 @@ Lista os produtos.
 curl http://localhost:3000/products
 ```
 
+#### `GET /products/search?description=...`
+
+Consulta um produto a partir de uma descrição **não normalizada**. A busca tolera caixa, acentos, espaços extras, ordem das palavras e tokens faltando — ex.: `"pão de forma"` encontra `"PAO FORMA VISCONT 400G TRAD."`. Internamente normaliza o texto (remove acentos/caixa), quebra em tokens (descartando conectores como "de"/"da") e exige que cada token case via fuzzy matching (fuse.js). Se encontrar, retorna o produto e seu histórico de **preços e fornecedores** (coletados dos cupons na coleção `prices`).
+
+```bash
+curl "http://localhost:3000/products/search?description=arroz%20branco%205kg"
+```
+
+Respostas:
+
+- `200` — produto encontrado, com o histórico de preços/fornecedores:
+
+  ```json
+  {
+    "product": { "_id": "...", "description": "ARROZ BRANCO 5KG" },
+    "precos": [
+      {
+        "fornecedor": { "nome": "Supermercado A", "cnpj": "11111111000111" },
+        "descricao": "ARROZ BRANCO 5KG",
+        "quantidade": 1,
+        "unidade": "UN",
+        "valorUnitario": 24.9,
+        "valorTotal": 24.9,
+        "data": "2026-06-22T12:00:00.000Z"
+      }
+    ]
+  }
+  ```
+
+- `400` — parâmetro `description` ausente: `{ "message": "Parâmetro \"description\" é obrigatório" }`
+- `404` — nenhum produto correspondente: `{ "message": "Produto não encontrado" }`
+
 ### Cupons
 
 #### `POST /cupons`
